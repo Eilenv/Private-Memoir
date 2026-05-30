@@ -1,0 +1,49 @@
+version: '3.8'
+
+services:
+  backend:
+    build:
+      context: .
+      target: production
+    ports:
+      - "3001:3001"
+    environment:
+      - NODE_ENV=production
+      - DEMO_MODE=${DEMO_MODE:-false}
+      - DATABASE_PATH=/app/database/memoir.db
+      - JWT_SECRET=${JWT_SECRET:-change-me-to-a-random-string-for-production}
+      - ADMIN_PASSWORD_HASH=${ADMIN_PASSWORD_HASH:-demo123}
+      - OPENAI_API_KEY=${OPENAI_API_KEY:-}
+      - PAYJS_MCH_ID=${PAYJS_MCH_ID:-}
+      - PAYJS_KEY=${PAYJS_KEY:-}
+    volumes:
+      - backend-storage:/app/storage
+      - backend-db:/app/database
+    networks:
+      - app-network
+    restart: unless-stopped
+
+  nginx:
+    image: nginx:alpine
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./nginx.conf:/etc/nginx/conf.d/default.conf:ro
+      - frontend-dist:/usr/share/nginx/html:ro
+      - backend-storage:/app/storage:ro
+    depends_on:
+      - backend
+    networks:
+      - app-network
+    restart: unless-stopped
+
+volumes:
+  backend-storage:
+    driver: local
+  backend-db:
+    driver: local
+
+networks:
+  app-network:
+    driver: bridge
